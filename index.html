@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moai Funnel Engine</title><link rel="stylesheet" href="style.css">
+<header><svg width="35" height="40" viewBox="0 0 35 40" fill="currentColor" aria-hidden="true"><path d="M6 2h23l4 12H2zm-3 14h11l-3 11h12l-3-11h12l-4 22H7zm7 15v2h15v-2z" fill-rule="evenodd"/><path d="M16 14h2l2 11h-6z"/></svg><b>MOAI</b><span class="brand">FUNNEL ENGINE</span><button id="mode" onclick="settings.showModal()">Local mode</button><button onclick="showHistory()" data-icon="history">History</button><button onclick="settings.showModal()" data-icon="settings" aria-label="Settings"></button></header>
+<main>
+<section><h2><i>01</i>Brand Matrix<span data-icon="layers"></span></h2>
+<div class="body">
+<label>Active profile</label><div class="row"><select id="clients" aria-label="Active profile"></select><button onclick="newClient()" aria-label="New profile" title="New profile" id="plus">+</button></div>
+<hr>
+<label for="brand">Brand name / URL</label><input id="brand">
+<label for="audience">Target audience / Pain point</label><textarea id="audience" rows="4"></textarea>
+<label for="voice">Brand voice rules</label><textarea id="voice" rows="3" placeholder="Direct, concise, ban: disrupt, hype"></textarea>
+<hr><fieldset><legend>Funnel stage</legend><div id="stages"></div></fieldset>
+</div></section>
+<section><h2><i>02</i>Touchpoint Studio<span data-icon="nodes"></span></h2>
+<div class="body">
+<div id="diagram" aria-hidden="true"></div>
+<div class="pair"><div><label for="type">Asset type</label><select id="type"></select></div><div><label for="format" id="sub"></label><select id="format"></select></div></div>
+<label for="angle">Core angle / Offer</label><textarea rows="5" id="angle"></textarea>
+<label for="proof">Proof element / CTA</label><input id="proof">
+<button class="prompt" data-icon="code" onclick="showPrompt()">View compiled prompt <span>↗</span></button>
+<div class="bottom"><button id="execute" onclick="run()" data-icon="play">Execute workflow<small>⌘ / Ctrl ↵</small></button></div>
+</div></section>
+<section><h2><i>03</i>Output Ledger<span data-icon="file"></span></h2>
+<div class="body">
+<div class="audit"><strong data-icon="pulse">Signal audit</strong><div id="stats" aria-live="polite"></div></div>
+<nav id="tabs"><button>Formatted Copy</button><button>Raw Markdown</button><button>JSON Payload</button></nav>
+<div id="meta"></div><article tabindex="0"></article>
+<div class="bottom row"><button data-icon="copy" onclick="copy(display())" id="copyBtn">Copy asset</button><button data-icon="download" onclick="csv()" id="exportBtn">Export CSV</button></div>
+</div></section></main>
+<dialog id="settings"><h2>Settings</h2><label for="provider">Generation mode</label><select id="provider"><option>Local</option><option>OpenAI</option><option>Gemini</option></select><label for="key">API key</label><input type="password" id="key" autocomplete="off"><p>Local mode uses templates. Live runs send your brief directly to the selected provider. Keys stay in memory until reload. Profiles and outputs are saved in this browser.</p><button onclick="applyMode()">Apply</button></dialog>
+<dialog id="historyPanel"><h2>Run history</h2><div id="log"></div></dialog>
+<dialog id="preview"><h2>Compiled prompt</h2><pre></pre><button onclick="copy(compile(current()))" data-icon="copy">Copy prompt</button></dialog>
+<output role="status" hidden></output><script src="editorial.js"></script><script src="app.js"></script></html>
