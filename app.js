@@ -11,23 +11,63 @@ const icons={
  download:'M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6'
 };
 document.querySelectorAll('[data-icon]').forEach(n=>n.insertAdjacentHTML('afterbegin',`<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="${n.dataset.icon==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7"><path d="${icons[n.dataset.icon]}"/></svg>`));
+// Keep the same SVG nodes between selections so the light can travel across tiers.
+function tierMesh(name,i){
+ const top=[134,98,65,36][i],bottom=[104,71,42,23][i],y=[35,91,138,177][i];
+ const height=[32,27,23,20][i],x=213;
+ const point=(a,t)=>{
+  const r=top+(bottom-top)*t;
+  return [(x+r*Math.cos(a)).toFixed(2),(y+height*t+r*.209*Math.sin(a)).toFixed(2)]
+ };
+ let mesh='',lights='';
+ for(let k=0;k<=10;k++){
+  const r=top+(bottom-top)*k/10;
+  mesh+=`<ellipse cx="${x}" cy="${y+height*k/10}" rx="${r}" ry="${r*.209}" opacity="${k===0||k===10?1:.54}"/>`;
+ }
+ for(let k=0;k<72;k++){
+  const a=k*Math.PI/36;
+  mesh+=`<path d="M${point(a,0)} L${point(a,1)}" opacity="${k>36?.24:.72}"/>`;
+  if([4,17,29,34,45,66].includes(k)){
+   const [cx,cy]=point(a,k%2?.6:0);
+   lights+=`<circle cx="${cx}" cy="${cy}" r="1.55"/>`;
+  }
+ }
+ const start=x+top+8;
+ return `<g class="tier" role="button" tabindex="0" aria-label="${name}" data-tier="${i}">
+  <ellipse class="halo" cx="${x}" cy="${y+height/2}" rx="${top+60}" ry="${top*.32+32}" fill="url(#light)"/>
+  <g stroke="currentColor" stroke-width=".85" fill="none">${mesh}</g>
+  <g class="spark">${lights}</g>
+  <g transform="translate(0 ${y+7})">
+   <path d="M${start} 0H397" stroke="currentColor" opacity=".56" stroke-dasharray="2 3"/>
+   <circle cx="397" r="3" fill="currentColor"/>
+   <text x="410" y="4" fill="currentColor" font-size="12" font-weight="600" letter-spacing="1">${name}</text>
+   <rect x="${x-top}" y="-18" width="${294+top}" height="36" fill="transparent"/>
+  </g>
+  <path fill="transparent" d="M${x-top} ${y}a${top} ${top*.209} 0 0 1 ${top*2} 0L${x+bottom} ${y+height}a${bottom} ${bottom*.209} 0 0 1 ${-bottom*2} 0Z"/>
+ </g>`
+}
 function diagram(stage){
- let svg='<defs><pattern id="dots" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".85" fill="#303030"/></pattern></defs><rect width="100%" height="100%" fill="url(#dots)"/>';
- svg+='<path stroke="#777" d="M12 16h8m-4-4v8M504 16h-8m4-4v8M12 184h8m-4-4v8M504 184h-8m4-4v8"/>';
- ['TOFU','MOFU','BOFU','RETENTION'].forEach((name,j)=>{
- const r=[108,81,55,31][j], y=34+j*42, c=j===stage?'#ff3b00':'#888';
- svg+=`<g stroke="${c}" fill="none" stroke-width=".9">`;
- for(let k=0;k<=8;k++){
- let w=r-k*(j===3?1:2.5);
- svg+=`<ellipse cx="222" cy="${y+k*3}" rx="${w}" ry="${w*.235}"/>`;
+ const lens=el('diagram');
+ if(!lens.children.length){
+  lens.innerHTML=`<svg viewBox="0 0 516 214">
+   <defs><radialGradient id="light"><stop stop-color="#ff3b00" stop-opacity=".08"/><stop offset="1" stop-color="#ff3b00" stop-opacity="0"/></radialGradient></defs>
+   ${['TOFU','MOFU','BOFU','RETENTION'].map(tierMesh).join('')}</svg>`;
+  lens.querySelectorAll('.tier').forEach((g,i)=>{
+   g.onclick=()=>document.getElementsByName('stage')[i].click();
+   g.onkeydown=e=>{
+    if(['Enter',' '].includes(e.key)&&!e.metaKey&&!e.ctrlKey){e.preventDefault();g.onclick()}
+   }
+  })
  }
- for(let k=0;k<36;k++){
- const a=k*Math.PI/18, x=Math.cos(a),z=.235*Math.sin(a),d=j===3?8:20;
- svg+=`<path d="M${222+r*x} ${y+r*z}l${-d*x} ${24-d*z}"/>`;
+ lens.querySelectorAll('.tier').forEach((g,i)=>g.setAttribute('aria-pressed',i===stage));
+ el('stages').style.setProperty('--index',stage)
+}
+for(const pane of document.querySelectorAll('header, section')){
+ pane.onpointermove=e=>{
+  const box=pane.getBoundingClientRect();
+  pane.style.setProperty('--mx',e.clientX-box.left+'px');
+  pane.style.setProperty('--my',e.clientY-box.top+'px')
  }
- svg+=`<path d="M${239+r} ${y+9}H383" stroke-dasharray="3 4"/><rect x="383" y="${y+6}" width="5" height="5" fill="${c}"/></g><text x="399" y="${y+13}" font-size="11" letter-spacing="1" fill="${c}">${name}</text>`;
- });
- el('diagram').innerHTML='<svg viewBox="0 0 516 200">'+svg+'</svg>';
 }
 const formats={
  'Social Post':['Platform','LinkedIn','X Thread','Short-form Video Hook'],
@@ -65,6 +105,7 @@ function toast(msg){
  const o=$('output');o.hidden=false;o.textContent=msg;clearTimeout(timer);timer=setTimeout(()=>o.hidden=true,3200)
 }
 function save(){
+ if(!el('preview').inert)$('pre').textContent=compile(current());
  try{localStorage.setItem('moai-v1',JSON.stringify(db))}
  catch{toast('Storage full. New changes are in memory only.')}
 }
@@ -77,6 +118,7 @@ function load(){
  document.getElementsByName('stage')[p.stage].checked=true;
  diagram(p.stage);render()
 }
+if(!/Mac|iPhone|iPad/.test(navigator.platform))$('#execute small').textContent='Ctrl + Enter';
 function newClient(){
  db.index=db.profiles.push(empty())-1;save();load();el('brand').focus()
 }
@@ -101,7 +143,17 @@ function compile(p){
  '03 / Compose',JSON.stringify({asset:p.type,format:p.format,offer:p.angle,proofOrCTA:p.proof},null,2),
  '04 / Verify','Remove banned phrases. Do not invent evidence. Return only final Markdown copy in the requested format, without commentary or code fences.'].join('\n')
 }
-function showPrompt(){$('pre').textContent=compile(current());el('preview').showModal()}
+function showPrompt(){
+ const panel=el('preview');
+ panel.inert=!panel.inert;
+ $('.prompt').setAttribute('aria-expanded',!panel.inert);
+ if(!panel.inert){
+  $('pre').textContent=compile(current());
+  const reveal=()=>{if(!panel.inert)panel.scrollIntoView({block:'nearest'})};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)reveal();
+  else panel.addEventListener('transitionend',reveal,{once:true})
+ }
+}
 function local(p){
  const {brand:b,angle:a,proof:c,audience:u}=Object.fromEntries(fields.map(f=>[f,p[f].trim()]));
  const join=(...lines)=>lines.filter(Boolean).join('\n\n');
@@ -161,13 +213,14 @@ function audit(){
  const s=plain(selected()?.text||''),n=words(s).length;
  const sentences=s.split(/[.!?]+(?:\s|$)|\n+/).filter(x=>words(x).length).length;
  const found=hits(s,bans(current().voice));
- el('stats').innerHTML=`<div><b>${n}</b>Words</div><div><b>${sentences?(n/sentences).toFixed(1):0}</b>Avg sentence</div><div><b style="color:${found.length?'#ff3b00':'inherit'}">${found.length}</b>Banned hits</div>`;
+ el('stats').innerHTML=`<div><b>${n}</b>Words</div><div><b>${sentences?(n/sentences).toFixed(1):0}</b>Avg sentence</div><div><b class="${found.length?'alert':''}">${found.length}</b>Banned hits</div>`;
  el('stats').title=found.join(', ')
 }
 function display(){
  const r=selected();return tab===2?JSON.stringify(r,null,2):tab?r.text:plain(r.text)
 }
 function render(){
+ el('tabs').style.setProperty('--index',tab);
  const r=selected(),a=$('article');audit();
  el('copyBtn').disabled=el('exportBtn').disabled=!r;
  [...el('tabs').children].forEach((x,i)=>{x.classList.toggle('active',i===tab);x.setAttribute('aria-pressed',i===tab)});

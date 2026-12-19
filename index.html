@@ -5,7 +5,7 @@
 <main>
 <section><h2><i>01</i>Brand Matrix<span data-icon="layers"></span></h2>
 <div class="body">
-<label>Active profile</label><div class="row"><select id="clients" aria-label="Active profile"></select><button onclick="newClient()" aria-label="New profile" title="New profile" id="plus">+</button></div>
+<label for="clients">Active profile</label><div class="row"><select id="clients" aria-label="Active profile"></select><button onclick="newClient()" aria-label="New profile" title="New profile" id="plus">+</button></div>
 <hr>
 <label for="brand">Brand name / URL</label><input id="brand">
 <label for="audience">Target audience / Pain point</label><textarea id="audience" rows="4"></textarea>
@@ -14,12 +14,13 @@
 </div></section>
 <section><h2><i>02</i>Touchpoint Studio<span data-icon="nodes"></span></h2>
 <div class="body">
-<div id="diagram" aria-hidden="true"></div>
+<div id="diagram" role="group" aria-label="Select funnel stage"></div>
 <div class="pair"><div><label for="type">Asset type</label><select id="type"></select></div><div><label for="format" id="sub"></label><select id="format"></select></div></div>
 <label for="angle">Core angle / Offer</label><textarea rows="5" id="angle"></textarea>
 <label for="proof">Proof element / CTA</label><input id="proof">
-<button class="prompt" data-icon="code" onclick="showPrompt()">View compiled prompt <span>↗</span></button>
-<div class="bottom"><button id="execute" onclick="run()" data-icon="play">Execute workflow<small>⌘ / Ctrl ↵</small></button></div>
+<button class="prompt" data-icon="code" aria-expanded="false" aria-controls="preview" onclick="showPrompt()">View compiled prompt <span>⌄</span></button>
+<div id="preview" inert><div><pre></pre><button onclick="copy(compile(current()))" data-icon="copy">Copy prompt</button></div></div>
+<div class="bottom"><button id="execute" onclick="run()" data-icon="play">Execute workflow<small>⌘ + Enter</small></button></div>
 </div></section>
 <section><h2><i>03</i>Output Ledger<span data-icon="file"></span></h2>
 <div class="body">
@@ -30,5 +31,4 @@
 </div></section></main>
 <dialog id="settings"><h2>Settings</h2><label for="provider">Generation mode</label><select id="provider"><option>Local</option><option>OpenAI</option><option>Gemini</option></select><label for="key">API key</label><input type="password" id="key" autocomplete="off"><p>Local mode uses templates. Live runs send your brief directly to the selected provider. Keys stay in memory until reload. Profiles and outputs are saved in this browser.</p><button onclick="applyMode()">Apply</button></dialog>
 <dialog id="historyPanel"><h2>Run history</h2><div id="log"></div></dialog>
-<dialog id="preview"><h2>Compiled prompt</h2><pre></pre><button onclick="copy(compile(current()))" data-icon="copy">Copy prompt</button></dialog>
 <output role="status" hidden></output><script src="editorial.js"></script><script src="app.js"></script></html>
